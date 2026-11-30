@@ -11,7 +11,11 @@ export default defineConfig(() => ({
     plugins: ['Dialog', 'Notify']
   },
   build: {
-    vueRouterMode: 'hash'
+    vueRouterMode: 'hash',
+    typescript: {
+      strict: true,
+      vueShim: true
+    }
   },
   devServer: {
     open: false

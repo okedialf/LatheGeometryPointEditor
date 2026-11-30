@@ -34,7 +34,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { provide } from 'vue'
 import LathePreviewPanel from '@/components/LathePreviewPanel.vue'
 import ProfileEditorPanel from '@/components/ProfileEditorPanel.vue'

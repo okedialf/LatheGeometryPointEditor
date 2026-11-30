@@ -8,7 +8,8 @@
   },
   "scripts": {
     "dev": "quasar dev",
-    "build": "quasar build"
+    "build": "quasar build",
+    "postinstall": "quasar prepare --silent"
   },
   "dependencies": {
     "@quasar/extras": "^1.17.0",
@@ -19,6 +20,7 @@
   },
   "devDependencies": {
     "@quasar/app-vite": "^3.10.4",
-    "@quasar/cli": "^5.0.9"
+    "@quasar/cli": "^5.0.9",
+    "typescript": "^7.0.2"
   }
 }
