@@ -2,6 +2,10 @@
 
 Quasar CLI + Vite + TypeScript app for editing a 2D lathe profile and previewing its Three.js revolution.
 
+## Live site
+
+https://okedialf.github.io/LatheGeometryPointEditor/
+
 ## What this editor helps with
 
 Building a `THREE.LatheGeometry` profile often means repeatedly editing coordinate arrays, rebuilding the geometry, and checking whether the resulting surface looks right. This editor keeps the profile and the 3D result visible together so you can make changes and inspect their effect immediately.
