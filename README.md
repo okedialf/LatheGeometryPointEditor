@@ -2,9 +2,9 @@
 
 Quasar CLI + Vite + TypeScript app for editing a 2D lathe profile and previewing its Three.js revolution.
 
-## Live site
+## Hosting
 
-https://okedialf.github.io/LatheGeometryPointEditor/
+The editor is hosted on **GitHub Pages**: [okedialf.github.io/LatheGeometryPointEditor](https://okedialf.github.io/LatheGeometryPointEditor/).
 
 ## What this editor helps with
 
