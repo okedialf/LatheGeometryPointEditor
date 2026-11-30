@@ -5,7 +5,7 @@
       <div class="toolbar">
         <q-btn
           outline no-caps dense icon="upload_file" label="Import"
-          @click="file.click()"
+          @click="openImportDialog"
         />
         <q-btn outline no-caps dense label="JSON" @click="exportJson" />
         <q-btn outline no-caps dense label="CSV" @click="exportCsv" />
@@ -38,13 +38,14 @@
 import { provide } from 'vue'
 import LathePreviewPanel from '@/components/LathePreviewPanel.vue'
 import ProfileEditorPanel from '@/components/ProfileEditorPanel.vue'
-import { useProfileEditor } from '@/composables/useProfileEditor'
+import { profileEditorKey, useProfileEditor } from '@/composables/useProfileEditor'
 
 const profileEditor = useProfileEditor()
-provide('profileEditor', profileEditor)
+provide(profileEditorKey, profileEditor)
 
 const {
   file,
+  openImportDialog,
   clearPoints,
   exportJson,
   exportCsv,

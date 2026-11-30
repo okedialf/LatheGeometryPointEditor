@@ -127,8 +127,10 @@
 
 <script setup lang="ts">
 import { computed, inject } from 'vue'
+import { profileEditorKey } from '@/composables/useProfileEditor'
 
-const editorModel = inject('profileEditor')
+const editorModel = inject(profileEditorKey)
+if (!editorModel) throw new Error('ProfileEditorPanel requires the profile editor provider.')
 const {
   points,
   arrayText,

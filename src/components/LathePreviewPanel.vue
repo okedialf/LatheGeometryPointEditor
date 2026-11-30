@@ -20,16 +20,20 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { profileEditorKey } from '@/composables/useProfileEditor'
 
-const { points, segments, wireframe } = inject('profileEditor')
-const preview = ref(null)
+const profileEditor = inject(profileEditorKey)
+if (!profileEditor) throw new Error('LathePreviewPanel requires the profile editor provider.')
 
-let renderer
-let scene
-let camera
-let controls
-let latheMesh
-let animationFrame
+const { points, segments, wireframe } = profileEditor
+const preview = ref<HTMLDivElement | null>(null)
+
+let renderer: THREE.WebGLRenderer | null = null
+let scene: THREE.Scene | null = null
+let camera: THREE.PerspectiveCamera | null = null
+let controls: OrbitControls | null = null
+let latheMesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null
+let animationFrame = 0
 
 function updateGeometry() {
   if (!scene) return
@@ -58,14 +62,14 @@ function updateGeometry() {
     wireframe: wireframe.value
   })
 
-  latheMesh = new THREE.Mesh(geometry, material)
+  latheMesh = new THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>(geometry, material)
   latheMesh.castShadow = true
   latheMesh.receiveShadow = true
   scene.add(latheMesh)
 }
 
 function resizePreview() {
-  if (!renderer || !preview.value) return
+  if (!renderer || !preview.value || !camera) return
 
   const width = preview.value.clientWidth
   const height = preview.value.clientHeight
@@ -79,11 +83,13 @@ function resizePreview() {
 function animate() {
   animationFrame = requestAnimationFrame(animate)
   controls?.update()
-  if (renderer) renderer.render(scene, camera)
+  if (renderer && scene && camera) renderer.render(scene, camera)
 }
 
 async function initializePreview() {
   await nextTick()
+  const container = preview.value
+  if (!container) return
 
   scene = new THREE.Scene()
   scene.background = new THREE.Color(0x111720)
@@ -95,7 +101,7 @@ async function initializePreview() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.shadowMap.enabled = true
-  preview.value.appendChild(renderer.domElement)
+  container.appendChild(renderer.domElement)
 
   controls = new OrbitControls(camera, renderer.domElement)
   controls.enableDamping = true

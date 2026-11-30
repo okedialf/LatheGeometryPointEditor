@@ -1,5 +1,5 @@
 import { Notify } from 'quasar'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, type InjectionKey } from 'vue'
 import {
   isValidProfile,
   parseProfileFile,
@@ -12,8 +12,15 @@ import {
   scaleProfilePoints
 } from '@/utils/profileTransforms'
 import { useProfileCanvas } from './useProfileCanvas'
+import type { ProfilePoint } from '@/utils/profileData'
 
-const INITIAL_POINTS = [
+type ProfileTransform = (
+  points: ProfilePoint[],
+  selectedIndices: number[],
+  ...values: number[]
+) => ProfilePoint[]
+
+const INITIAL_POINTS: ProfilePoint[] = [
   [0.5, 0],
   [0.8, 0.2],
   [1, 0.5],
@@ -25,15 +32,15 @@ const INITIAL_POINTS = [
 ]
 
 export function useProfileEditor() {
-  const points = ref(INITIAL_POINTS.map(point => [...point]))
+  const points = ref<ProfilePoint[]>(INITIAL_POINTS.map(point => [point[0], point[1]]))
   const arrayText = ref(JSON.stringify(INITIAL_POINTS, null, 2))
   const arrayError = ref('')
-  const file = ref(null)
+  const file = ref<HTMLInputElement | null>(null)
   const gridSize = ref(0.5)
   const snap = ref(true)
   const wireframe = ref(false)
   const segments = ref(64)
-  const selectedPoints = ref([])
+  const selectedPoints = ref<number[]>([])
   const transformMode = ref('')
   const scaleRadius = ref(1)
   const scaleHeight = ref(1)
@@ -67,7 +74,7 @@ export function useProfileEditor() {
     syncCoordinateArray()
   }
 
-  function deleteIndices(indices) {
+  function deleteIndices(indices: number[]) {
     [...indices]
       .sort((a, b) => b - a)
       .forEach(index => points.value.splice(index, 1))
@@ -81,10 +88,11 @@ export function useProfileEditor() {
     deleteIndices(selectedPoints.value)
   }
 
-  function editCoordinate(axis, value) {
+  function editCoordinate(axis: 0 | 1, value: unknown) {
     const index = selectedPoints.value[0]
     const coordinate = Number(value)
 
+    if (index === undefined) return
     if (!Number.isFinite(coordinate) || (axis === 0 && coordinate < 0)) return
 
     points.value[index][axis] = coordinate
@@ -94,7 +102,7 @@ export function useProfileEditor() {
 
   function applyArray() {
     try {
-      const importedPoints = JSON.parse(arrayText.value)
+      const importedPoints: unknown = JSON.parse(arrayText.value)
       if (!isValidProfile(importedPoints)) {
         throw new Error('Use [radius, height] pairs; radius must be zero or greater.')
       }
@@ -107,7 +115,7 @@ export function useProfileEditor() {
     } catch (error) {
       arrayError.value = error instanceof SyntaxError
         ? 'Invalid array syntax. Example: [[0.5, 0], [1, 2]].'
-        : error.message
+        : error instanceof Error ? error.message : 'Unable to apply the coordinate array.'
     }
   }
 
@@ -121,7 +129,11 @@ export function useProfileEditor() {
     refreshEditor()
   }
 
-  function applyTransform(transformPoints, values, errorMessage) {
+  function applyTransform(
+    transformPoints: ProfileTransform,
+    values: number[],
+    errorMessage: string
+  ) {
     if (values.some(value => !Number.isFinite(value)) || values.some(value => value <= 0)) return
 
     const transformedPoints = transformPoints(points.value, selectedPoints.value, ...values)
@@ -171,7 +183,7 @@ export function useProfileEditor() {
     }
   }
 
-  function downloadFile(filename, contents, contentType) {
+  function downloadFile(filename: string, contents: string, contentType: string) {
     const blob = new Blob([contents], { type: contentType })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
@@ -194,8 +206,9 @@ export function useProfileEditor() {
     downloadFile('lathe-points.js', toVector2Source(points.value), 'text/javascript')
   }
 
-  async function importFile(event) {
-    const selectedFile = event.target.files?.[0]
+  async function importFile(event: Event) {
+    const input = event.target as HTMLInputElement
+    const selectedFile = input.files?.[0]
     if (!selectedFile) return
 
     try {
@@ -211,10 +224,11 @@ export function useProfileEditor() {
       transformMode.value = ''
       refreshEditor()
     } catch (error) {
-      Notify.create({ type: 'negative', message: `Import failed: ${error.message}` })
+      const message = error instanceof Error ? error.message : 'Unknown import error.'
+      Notify.create({ type: 'negative', message: `Import failed: ${message}` })
     }
 
-    event.target.value = ''
+    input.value = ''
   }
 
   function clearPoints() {
@@ -224,8 +238,12 @@ export function useProfileEditor() {
     refreshEditor()
   }
 
-  function handleKeydown(event) {
-    const isEditingText = ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)
+  function openImportDialog() {
+    file.value?.click()
+  }
+
+  function handleKeydown(event: KeyboardEvent) {
+    const isEditingText = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName ?? '')
     if (isEditingText || !selectedPoints.value.length) return
 
     if (event.key === 'Delete' || event.key === 'Backspace') {
@@ -248,6 +266,7 @@ export function useProfileEditor() {
     arrayError,
     editor,
     file,
+    openImportDialog,
     gridSize,
     snap,
     wireframe,
@@ -277,3 +296,6 @@ export function useProfileEditor() {
     clearPoints
   }
 }
+
+export type ProfileEditorModel = ReturnType<typeof useProfileEditor>
+export const profileEditorKey: InjectionKey<ProfileEditorModel> = Symbol('profileEditor')

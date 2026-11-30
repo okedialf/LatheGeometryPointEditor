@@ -1,11 +1,16 @@
-export function insertProfilePoints(points, selectedIndices) {
+import type { ProfilePoint } from './profileData'
+
+export function insertProfilePoints(
+  points: ProfilePoint[],
+  selectedIndices: number[]
+): { points: ProfilePoint[]; insertedIndices: number[] } {
   const indices = [...selectedIndices].sort((a, b) => a - b)
   if (indices.length < 2) return { points, insertedIndices: [] }
 
   const firstIndex = indices[0]
   const lastIndex = indices[indices.length - 1]
-  const expandedPoints = []
-  const insertedIndices = []
+  const expandedPoints: ProfilePoint[] = []
+  const insertedIndices: number[] = []
 
   points.forEach((point, index) => {
     expandedPoints.push([...point])
@@ -23,7 +28,7 @@ export function insertProfilePoints(points, selectedIndices) {
   return { points: expandedPoints, insertedIndices }
 }
 
-export function getSelectionCenter(points, selectedIndices) {
+export function getSelectionCenter(points: ProfilePoint[], selectedIndices: number[]) {
   const selectedPoints = selectedIndices.map(index => points[index])
   const count = selectedPoints.length
 
@@ -33,10 +38,15 @@ export function getSelectionCenter(points, selectedIndices) {
   }
 }
 
-export function scaleProfilePoints(points, selectedIndices, radiusScale, heightScale) {
+export function scaleProfilePoints(
+  points: ProfilePoint[],
+  selectedIndices: number[],
+  radiusScale: number,
+  heightScale: number
+): ProfilePoint[] {
   const center = getSelectionCenter(points, selectedIndices)
 
-  return selectedIndices.map(index => {
+  return selectedIndices.map((index): ProfilePoint => {
     const [radius, height] = points[index]
 
     return [
@@ -46,13 +56,17 @@ export function scaleProfilePoints(points, selectedIndices, radiusScale, heightS
   })
 }
 
-export function rotateProfilePoints(points, selectedIndices, degrees) {
+export function rotateProfilePoints(
+  points: ProfilePoint[],
+  selectedIndices: number[],
+  degrees: number
+): ProfilePoint[] {
   const center = getSelectionCenter(points, selectedIndices)
   const radians = degrees * Math.PI / 180
   const cosine = Math.cos(radians)
   const sine = Math.sin(radians)
 
-  return selectedIndices.map(index => {
+  return selectedIndices.map((index): ProfilePoint => {
     const [radius, height] = points[index]
     const radiusOffset = radius - center.radius
     const heightOffset = height - center.height

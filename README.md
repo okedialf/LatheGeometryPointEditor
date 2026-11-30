@@ -1,6 +1,6 @@
 # LatheGeometry Point Editor
 
-Quasar CLI + Vite app for editing a 2D lathe profile and previewing its Three.js revolution.
+Quasar CLI + Vite + TypeScript app for editing a 2D lathe profile and previewing its Three.js revolution.
 
 ## What this editor helps with
 
@@ -32,6 +32,8 @@ flowchart LR
 npm install
 npx quasar dev
 ```
+
+Run `npm run typecheck` to check the TypeScript source.
 
 The project includes a local Quasar CLI, so `npm run dev` works as well. To use the bare `quasar dev` command, install `@quasar/cli` globally (`npm install --global @quasar/cli`).
 

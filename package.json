@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "quasar dev",
     "build": "quasar build",
+    "typecheck": "tsc --noEmit",
     "postinstall": "quasar prepare --silent"
   },
   "dependencies": {
