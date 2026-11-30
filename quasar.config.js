@@ -8,7 +8,7 @@ export default defineConfig(() => ({
     config: {
       dark: true
     },
-    plugins: ['Notify']
+    plugins: ['Dialog', 'Notify']
   },
   build: {
     vueRouterMode: 'hash'
