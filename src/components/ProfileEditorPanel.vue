@@ -1,0 +1,166 @@
+<template>
+  <section class="panel profile-panel">
+    <div class="panel-header">
+      <h2>2D Profile Editor</h2>
+      <div class="controls">
+        <q-input
+          class="grid-input"
+          dark dense filled type="number" label="Grid"
+          v-model.number="gridSize" min="0.01" step="0.1"
+          @update:model-value="drawEditor"
+        />
+        <q-checkbox dark dense v-model="snap" label="Snap" @update:model-value="drawEditor" />
+        <span class="point-count">{{ points.length }} points</span>
+      </div>
+    </div>
+
+    <div class="canvas-container">
+      <canvas
+        ref="editor"
+        @pointerdown="pointerDown"
+        @pointermove="pointerMove"
+        @pointerup="pointerUp"
+        @pointercancel="pointerUp"
+        @wheel.prevent="zoomEditor"
+        @contextmenu="handleContextMenu"
+      />
+    </div>
+
+    <div class="point-tools">
+      <div v-if="!selectedPoints.length" class="tool-placeholder">
+        Select a point to edit its coordinates. Shift-click to select several.
+      </div>
+
+      <div v-else class="selection-row">
+        <strong>{{ selectionLabel }}</strong>
+
+        <template v-if="selectedPoints.length === 1">
+          <q-input
+            class="point-input"
+            dark dense filled type="number" label="Radius"
+            :model-value="points[selectedPoints[0]][0]"
+            min="0" step="0.1"
+            @update:model-value="editCoordinate(0, $event)"
+          />
+          <q-input
+            class="point-input"
+            dark dense filled type="number" label="Height"
+            :model-value="points[selectedPoints[0]][1]"
+            step="0.1"
+            @update:model-value="editCoordinate(1, $event)"
+          />
+          <q-btn
+            flat dense no-caps color="red-3" icon="delete" label="Delete"
+            @click="deleteSelected"
+          />
+        </template>
+
+        <template v-else>
+          <q-btn outline dense no-caps label="Insert between" @click="insertBetweenSelectedPoints" />
+          <q-btn outline dense no-caps label="Scale" @click="toggleTransform('scale')" />
+          <q-btn outline dense no-caps label="Rotate" @click="toggleTransform('rotate')" />
+          <q-btn
+            flat dense no-caps color="red-3" icon="delete" label="Delete"
+            @click="deleteSelected"
+          />
+        </template>
+      </div>
+
+      <div v-if="selectedPoints.length > 1 && transformMode" class="transform-row">
+        <template v-if="transformMode === 'scale'">
+          <span>Scale around selection center</span>
+          <q-input
+            class="transform-input"
+            dark dense filled type="number" label="Radius ×"
+            v-model.number="scaleRadius" min="0.01" step="0.1"
+          />
+          <q-input
+            class="transform-input"
+            dark dense filled type="number" label="Height ×"
+            v-model.number="scaleHeight" min="0.01" step="0.1"
+          />
+          <q-btn unelevated dense no-caps color="blue-7" label="Apply scale" @click="applyScale" />
+        </template>
+
+        <template v-else>
+          <span>Rotate profile around selection center</span>
+          <q-input
+            class="transform-input"
+            dark dense filled type="number" label="Degrees"
+            v-model.number="rotationDegrees" step="5"
+          />
+          <q-btn unelevated dense no-caps color="blue-7" label="Apply rotation" @click="applyRotation" />
+        </template>
+      </div>
+    </div>
+
+    <div class="coordinates">
+      <div class="coordinates-header">
+        <div>
+          <h3>Coordinates</h3>
+          <span>Array of [radius, height] pairs</span>
+        </div>
+        <div class="coordinate-actions">
+          <q-btn outline no-caps dense label="Apply" @click="applyArray" />
+          <q-btn flat no-caps dense icon="content_copy" label="Copy" @click="copyArray" />
+        </div>
+      </div>
+
+      <textarea
+        class="coordinate-input"
+        v-model="arrayText"
+        spellcheck="false"
+        aria-label="Profile coordinates array"
+        placeholder="[[0.5, 0], [1, 2]]"
+      />
+      <div class="array-message" :class="{ error: arrayError }">
+        {{ arrayError || 'Edit the array, then select Apply.' }}
+      </div>
+    </div>
+
+    <div class="info">
+      Click: Select or add | Shift-click: Select multiple | Drag: Move |
+      Right-click a node: Delete dialog | Wheel: Zoom
+    </div>
+  </section>
+</template>
+
+<script setup>
+import { computed, inject } from 'vue'
+
+const editorModel = inject('profileEditor')
+const {
+  points,
+  arrayText,
+  arrayError,
+  editor,
+  gridSize,
+  snap,
+  selectedPoints,
+  transformMode,
+  scaleRadius,
+  scaleHeight,
+  rotationDegrees,
+  drawEditor,
+  pointerDown,
+  pointerMove,
+  pointerUp,
+  zoomEditor,
+  handleContextMenu,
+  editCoordinate,
+  deleteSelected,
+  insertBetweenSelectedPoints,
+  applyScale,
+  applyRotation,
+  applyArray,
+  copyArray
+} = editorModel
+
+const selectionLabel = computed(() => (
+  `${selectedPoints.value.length} point${selectedPoints.value.length === 1 ? '' : 's'} selected`
+))
+
+function toggleTransform(mode) {
+  transformMode.value = transformMode.value === mode ? '' : mode
+}
+</script>
