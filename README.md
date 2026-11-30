@@ -2,6 +2,18 @@
 
 Quasar CLI + Vite app for editing a 2D lathe profile and previewing its Three.js revolution.
 
+## What this editor helps with
+
+Building a `THREE.LatheGeometry` profile often means repeatedly editing coordinate arrays, rebuilding the geometry, and checking whether the resulting surface looks right. This editor keeps the profile and the 3D result visible together so you can make changes and inspect their effect immediately.
+
+- Add, move, snap, and delete profile points in the 2D editor.
+- Select several points to insert points along the selected profile span, scale the selection, or rotate it in the radius-height plane.
+- Edit exact `[radius, height]` values in the coordinate array or the selected-point fields.
+- Import JSON or CSV profiles and export JSON, CSV, or `THREE.Vector2` source.
+- Preview the revolved surface with adjustable segment count and wireframe mode.
+
+The editor helps reduce manual coordinate edits and the guesswork of validating the resulting lathe shape. Profile radii must be zero or greater, matching the radial coordinate expected by `THREE.LatheGeometry`.
+
 ## Run locally
 
 ```sh
