@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="390" viewBox="0 0 1120 390" role="img" aria-labelledby="title description">
+  <title id="title">From a 2D profile to a lathe surface</title>
+  <desc id="description">A radius and height profile made from editable points is revolved around the vertical axis to create a three-dimensional surface.</desc>
+  <defs>
+    <linearGradient id="surface" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#65d5c8" stop-opacity=".24"/>
+      <stop offset=".55" stop-color="#4ea99f" stop-opacity=".10"/>
+      <stop offset="1" stop-color="#58c9bd" stop-opacity=".24"/>
+    </linearGradient>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0 0 9 4.5 0 9z" fill="#8095a8"/>
+    </marker>
+  </defs>
+  <rect width="1120" height="390" rx="18" fill="#111827"/>
+  <rect x="22" y="22" width="430" height="346" rx="13" fill="#1f2937" stroke="#374151"/>
+  <rect x="668" y="22" width="430" height="346" rx="13" fill="#1f2937" stroke="#374151"/>
+  <text x="48" y="58" fill="#e5e7eb" font-family="Arial,sans-serif" font-size="16" font-weight="700">2D PROFILE · RADIUS × HEIGHT</text>
+  <text x="694" y="58" fill="#e5e7eb" font-family="Arial,sans-serif" font-size="16" font-weight="700">3D LATHE SURFACE</text>
+
+  <!-- Profile grid and axes -->
+  <g stroke="#334155" stroke-width="1">
+    <path d="M100 90V320M150 90V320M200 90V320M250 90V320M300 90V320M350 90V320M100 110H410M100 160H410M100 210H410M100 260H410M100 310H410"/>
+  </g>
+  <path d="M120 320V88M100 310H415" stroke="#91a1b2" stroke-width="1.5"/>
+  <text x="104" y="84" fill="#aab8c6" font-family="Arial,sans-serif" font-size="11">HEIGHT</text>
+  <text x="365" y="337" fill="#aab8c6" font-family="Arial,sans-serif" font-size="11">RADIUS</text>
+  <path d="M120 302 165 286 196 258 234 213 225 169 205 131 178 112 157 104" fill="none" stroke="#58c9bd" stroke-width="3" stroke-linejoin="round"/>
+  <g fill="#ff9b66" stroke="#ffe0c9" stroke-width="2">
+    <circle cx="120" cy="302" r="5"/><circle cx="165" cy="286" r="5"/><circle cx="196" cy="258" r="5"/><circle cx="234" cy="213" r="5"/>
+    <circle cx="225" cy="169" r="5"/><circle cx="205" cy="131" r="5"/><circle cx="178" cy="112" r="5"/><circle cx="157" cy="104" r="5"/>
+  </g>
+
+  <!-- Transformation arrow -->
+  <path d="M482 195H632" stroke="#8095a8" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="557" y="177" fill="#aab8c6" text-anchor="middle" font-family="Arial,sans-serif" font-size="12">REVOLVE</text>
+  <text x="557" y="220" fill="#7dd8ce" text-anchor="middle" font-family="Arial,sans-serif" font-size="12">Y axis</text>
+
+  <!-- Lathed profile, center axis at x=883 -->
+  <path d="M883 102 C850 107 819 119 808 139 L796 165 C787 185 789 208 800 227 L812 249 C821 267 843 284 883 294 C923 284 945 267 954 249 L966 227 C977 208 979 185 970 165 L958 139 C947 119 916 107 883 102Z" fill="url(#surface)" stroke="#58c9bd" stroke-width="2"/>
+  <g fill="none" stroke="#58c9bd" stroke-opacity=".72" stroke-width="1.4">
+    <ellipse cx="883" cy="102" rx="31" ry="8"/>
+    <ellipse cx="883" cy="119" rx="52" ry="14"/>
+    <ellipse cx="883" cy="139" rx="75" ry="20"/>
+    <ellipse cx="883" cy="165" rx="87" ry="24"/>
+    <ellipse cx="883" cy="190" rx="94" ry="26"/>
+    <ellipse cx="883" cy="227" rx="83" ry="23"/>
+    <ellipse cx="883" cy="249" rx="71" ry="19"/>
+    <ellipse cx="883" cy="294" rx="40" ry="11"/>
+    <path d="M883 102V294M852 110C840 157 841 236 843 283M914 110C926 157 925 236 923 283M808 139C827 154 842 162 883 165M958 139C939 154 924 162 883 165M800 227C828 215 852 210 883 210M966 227C938 215 914 210 883 210"/>
+  </g>
+  <path d="M883 85V316" stroke="#94a3b8" stroke-dasharray="4 5" stroke-width="1.2"/>
+  <text x="883" y="337" fill="#aab8c6" text-anchor="middle" font-family="Arial,sans-serif" font-size="11">PROFILE REVOLVED AROUND Y</text>
+</svg>

@@ -14,6 +14,18 @@ Building a `THREE.LatheGeometry` profile often means repeatedly editing coordina
 
 The editor helps reduce manual coordinate edits and the guesswork of validating the resulting lathe shape. Profile radii must be zero or greater, matching the radial coordinate expected by `THREE.LatheGeometry`.
 
+![A 2D radius-height profile revolved around the Y axis to form a 3D lathe surface](docs/profile-to-lathe.svg)
+
+## Typical workflow
+
+```mermaid
+flowchart LR
+    A[Edit points or coordinate array] --> B[Inspect the live lathe preview]
+    B --> C{Needs adjustment?}
+    C -- Yes --> A
+    C -- No --> D[Export JSON, CSV, or THREE.Vector2 values]
+```
+
 ## Run locally
 
 ```sh
