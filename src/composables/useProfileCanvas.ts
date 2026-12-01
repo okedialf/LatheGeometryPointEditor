@@ -8,7 +8,7 @@ interface ProfileCanvasOptions {
   snap: Ref<boolean>
   selectedPoints: Ref<number[]>
   transformMode: Ref<string>
-  drawingTool: Ref<'select' | 'pen' | 'pencil'>
+  drawingTool: Ref<'select' | 'pen' | 'pencil' | 'eraser'>
   onChange: () => void
   onDelete: (index: number) => void
 }
@@ -35,6 +35,7 @@ export function useProfileCanvas({
   let selectionStart = { x: 0, y: 0 }
   let selectionEnd = { x: 0, y: 0 }
   let drawingStroke = false
+  let erasing = false
 
   function worldToScreen(x: number, y: number) {
     const bounds = editor.value!.getBoundingClientRect()
@@ -200,6 +201,13 @@ export function useProfileCanvas({
       return
     }
 
+    if (drawingTool.value === 'eraser') {
+      erasing = true
+      editor.value!.setPointerCapture(event.pointerId)
+      erasePoint(index)
+      return
+    }
+
     if (drawingTool.value === 'pen' && index < 0) {
       addPointAt(x, y)
       return
@@ -233,6 +241,11 @@ export function useProfileCanvas({
   }
 
   function pointerMove(event: PointerEvent) {
+    if (erasing) {
+      const bounds = editor.value!.getBoundingClientRect()
+      erasePoint(findPointAt(event.clientX - bounds.left, event.clientY - bounds.top))
+      return
+    }
     if (selecting) {
       const bounds = editor.value!.getBoundingClientRect()
       selectionEnd = { x: event.clientX - bounds.left, y: event.clientY - bounds.top }
@@ -266,6 +279,7 @@ export function useProfileCanvas({
   }
 
   function pointerUp() {
+    erasing = false
     if (selecting) {
       const left = Math.min(selectionStart.x, selectionEnd.x)
       const right = Math.max(selectionStart.x, selectionEnd.x)
@@ -285,6 +299,16 @@ export function useProfileCanvas({
     dragging = false
     dragIndex = -1
     drawingStroke = false
+  }
+
+  function erasePoint(index: number) {
+    if (index < 0) return
+    points.value.splice(index, 1)
+    selectedPoints.value = selectedPoints.value
+      .filter(selectedIndex => selectedIndex !== index)
+      .map(selectedIndex => selectedIndex > index ? selectedIndex - 1 : selectedIndex)
+    onChange()
+    drawEditor()
   }
 
   function doubleClick(event: MouseEvent) {

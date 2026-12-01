@@ -45,7 +45,7 @@ export function useProfileEditor() {
   const scaleRadius = ref(1)
   const scaleHeight = ref(1)
   const rotationDegrees = ref(15)
-  const drawingTool = ref<'select' | 'pen' | 'pencil'>('select')
+  const drawingTool = ref<'select' | 'pen' | 'pencil' | 'eraser'>('select')
 
   function syncCoordinateArray() {
     arrayText.value = JSON.stringify(points.value, null, 0)

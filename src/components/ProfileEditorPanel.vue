@@ -45,6 +45,7 @@
         { label: 'Select', value: 'select', icon: 'near_me' },
         { label: 'Pen', value: 'pen', icon: 'edit' },
         { label: 'Pencil', value: 'pencil', icon: 'gesture' },
+        { label: 'Eraser', value: 'eraser', icon: 'ink_eraser' },
       ]" />
       <q-separator vertical dark />
       <span class="toolbox-label">Add shape</span>
