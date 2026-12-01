@@ -58,6 +58,9 @@ export function useProfileEditor() {
     pointerDown,
     pointerMove,
     pointerUp,
+    finishPenPath,
+    resumePenDrawing,
+    exitPenMode,
     zoomEditor,
     handleContextMenu
   } = useProfileCanvas({
@@ -300,6 +303,9 @@ export function useProfileEditor() {
     pointerDown,
     pointerMove,
     pointerUp,
+    finishPenPath,
+    resumePenDrawing,
+    exitPenMode,
     zoomEditor,
     handleContextMenu,
     editCoordinate,

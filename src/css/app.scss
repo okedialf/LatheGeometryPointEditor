@@ -80,10 +80,15 @@ body {
   align-items: center;
   gap: 7px;
   flex-wrap: wrap;
+  position: relative;
+  z-index: 2;
   padding: 7px 10px;
   background: #202b39;
   border-top: 1px solid #374151;
 }
+.profile-toolbox > .q-btn { flex: 0 0 auto; position: relative; }
+.active-tool { color: #bfdbfe; font-size: 10px; margin-left: auto; }
+.pen-hint { color: #c4b5fd; font-size: 10px; }
 .toolbox-label { color: #9ca3af; font-size: 11px; }
 .tool-placeholder { color: #9ca3af; font-size: 11px; align-self: center; }
 .selection-row, .transform-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }

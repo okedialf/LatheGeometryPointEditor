@@ -36,6 +36,13 @@ export function useProfileCanvas({
   let selectionEnd = { x: 0, y: 0 }
   let drawingStroke = false
   let erasing = false
+  type PenNode = { anchor: { x: number; y: number }; incoming?: { x: number; y: number }; outgoing?: { x: number; y: number } }
+  let penNodes: PenNode[] = []
+  let penDragStart: { x: number; y: number } | null = null
+  let swallowPenDoubleClick = false
+  let penHasFinishedPath = false
+  let penGeneratedStart = 0
+  let penGeneratedEnd = 0
 
   function worldToScreen(x: number, y: number) {
     const bounds = editor.value!.getBoundingClientRect()
@@ -100,12 +107,13 @@ export function useProfileCanvas({
     points.value.forEach(([radius, height], index) => {
       const position = worldToScreen(radius, height)
       const isSelected = selectedPoints.value.includes(index)
+      const penNodeEdit = drawingTool.value === 'pen' && penHasFinishedPath
 
       drawingContext.beginPath()
-      drawingContext.arc(position.x, position.y, isSelected ? 7 : 5, 0, Math.PI * 2)
-      drawingContext.fillStyle = isSelected ? '#fff1a8' : '#ff9b66'
+      drawingContext.arc(position.x, position.y, isSelected ? 8 : penNodeEdit ? 7 : 5, 0, Math.PI * 2)
+      drawingContext.fillStyle = isSelected ? '#fff1a8' : penNodeEdit ? '#c4b5fd' : '#ff9b66'
       drawingContext.fill()
-      drawingContext.strokeStyle = isSelected ? '#60a5fa' : '#ffe0c9'
+      drawingContext.strokeStyle = isSelected ? '#60a5fa' : penNodeEdit ? '#ede9fe' : '#ffe0c9'
       drawingContext.lineWidth = isSelected ? 2 : 1.3
       drawingContext.stroke()
 
@@ -149,6 +157,7 @@ export function useProfileCanvas({
 
     drawProfileLine()
     drawProfilePoints()
+    drawPenPath()
     if (selecting) {
       drawingContext.fillStyle = 'rgba(96, 165, 250, 0.14)'
       drawingContext.strokeStyle = '#60a5fa'
@@ -162,13 +171,94 @@ export function useProfileCanvas({
     }
   }
 
-  function findPointAt(x: number, y: number): number {
-    for (let index = points.value.length - 1; index >= 0; index -= 1) {
-      const position = worldToScreen(points.value[index][0], points.value[index][1])
-      if (Math.hypot(position.x - x, position.y - y) < 13) return index
+  function drawPenPath() {
+    if (!penNodes.length || !context) return
+    const drawingContext = context
+    drawingContext.save()
+    drawingContext.strokeStyle = '#a78bfa'
+    drawingContext.lineWidth = 2
+    drawingContext.setLineDash([5, 4])
+    drawingContext.beginPath()
+    const first = worldToScreen(penNodes[0].anchor.x, penNodes[0].anchor.y)
+    drawingContext.moveTo(first.x, first.y)
+    for (let index = 1; index < penNodes.length; index += 1) {
+      const previous = penNodes[index - 1]
+      const current = penNodes[index]
+      const a = worldToScreen(previous.anchor.x, previous.anchor.y)
+      const b = worldToScreen(current.anchor.x, current.anchor.y)
+      const c1 = worldToScreen(previous.outgoing?.x ?? previous.anchor.x, previous.outgoing?.y ?? previous.anchor.y)
+      const c2 = worldToScreen(current.incoming?.x ?? current.anchor.x, current.incoming?.y ?? current.anchor.y)
+      drawingContext.moveTo(a.x, a.y)
+      drawingContext.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, b.x, b.y)
     }
+    drawingContext.stroke()
+    drawingContext.setLineDash([])
+    for (const node of penNodes) {
+      const p = worldToScreen(node.anchor.x, node.anchor.y)
+      drawingContext.fillStyle = '#c4b5fd'
+      drawingContext.fillRect(p.x - 4, p.y - 4, 8, 8)
+      if (node.outgoing) {
+        const h = worldToScreen(node.outgoing.x, node.outgoing.y)
+        drawingContext.strokeStyle = '#a78bfa'
+        drawingContext.beginPath(); drawingContext.moveTo(p.x, p.y); drawingContext.lineTo(h.x, h.y); drawingContext.stroke()
+        drawingContext.beginPath(); drawingContext.arc(h.x, h.y, 3, 0, Math.PI * 2); drawingContext.fill()
+      }
+    }
+    drawingContext.restore()
+  }
 
-    return -1
+  function finishPenPath() {
+    if (penNodes.length < 2) { penNodes = []; drawEditor(); return }
+    const result: ProfilePoint[] = []
+    for (let index = 1; index < penNodes.length; index += 1) {
+      const previous = penNodes[index - 1]
+      const current = penNodes[index]
+      for (let step = 0; step < 12; step += 1) {
+        const t = step / 12
+        const u = 1 - t
+        const x = u ** 3 * previous.anchor.x + 3 * u ** 2 * t * (previous.outgoing?.x ?? previous.anchor.x) + 3 * u * t ** 2 * (current.incoming?.x ?? current.anchor.x) + t ** 3 * current.anchor.x
+        const y = u ** 3 * previous.anchor.y + 3 * u ** 2 * t * (previous.outgoing?.y ?? previous.anchor.y) + 3 * u * t ** 2 * (current.incoming?.y ?? current.anchor.y) + t ** 3 * current.anchor.y
+        result.push([Number(Math.max(0, x).toFixed(4)), Number(y.toFixed(4))])
+      }
+    }
+    const last = penNodes[penNodes.length - 1].anchor
+    result.push([Number(Math.max(0, last.x).toFixed(4)), Number(last.y.toFixed(4))])
+    penGeneratedStart = points.value.length
+    points.value.push(...result)
+    penGeneratedEnd = points.value.length
+    selectedPoints.value = []
+    penNodes = []
+    penHasFinishedPath = true
+    onChange()
+    drawEditor()
+  }
+
+  function findPointAt(x: number, y: number): number {
+    let nearestIndex = -1
+    let nearestDistance = drawingTool.value === 'pen' && penHasFinishedPath ? 22 : 13
+    for (let index = 0; index < points.value.length; index += 1) {
+      const position = worldToScreen(points.value[index][0], points.value[index][1])
+      const distance = Math.hypot(position.x - x, position.y - y)
+      if (distance <= nearestDistance) {
+        nearestDistance = distance
+        nearestIndex = index
+      }
+    }
+    return nearestIndex
+  }
+
+  function nearestGeneratedPenPoint(x: number, y: number): number {
+    let nearestIndex = -1
+    let nearestDistance = Number.POSITIVE_INFINITY
+    for (let index = penGeneratedStart; index < penGeneratedEnd; index += 1) {
+      const position = worldToScreen(points.value[index][0], points.value[index][1])
+      const distance = Math.hypot(position.x - x, position.y - y)
+      if (distance < nearestDistance) {
+        nearestDistance = distance
+        nearestIndex = index
+      }
+    }
+    return nearestIndex
   }
 
   function addPointAt(x: number, y: number) {
@@ -183,12 +273,20 @@ export function useProfileCanvas({
   function pointerDown(event: PointerEvent) {
     if (event.button !== 0) return
 
+    // A double-click is the Pen gesture for finishing a path. Handle it on
+    // the second press so that press cannot accidentally add another anchor.
+    if (drawingTool.value === 'pen' && event.detail >= 2) {
+      finishPenPath()
+      swallowPenDoubleClick = true
+      return
+    }
+
     const bounds = editor.value!.getBoundingClientRect()
     const x = event.clientX - bounds.left
     const y = event.clientY - bounds.top
     const index = findPointAt(x, y)
 
-    if (drawingTool.value === 'pencil' && index < 0) {
+    if (drawingTool.value === 'pencil') {
       const point = screenToWorld(x, y)
       points.value.push([Math.max(0, point.x), point.y])
       dragIndex = points.value.length - 1
@@ -208,8 +306,31 @@ export function useProfileCanvas({
       return
     }
 
-    if (drawingTool.value === 'pen' && index < 0) {
-      addPointAt(x, y)
+    if (drawingTool.value === 'pen') {
+      if (penNodes.length === 0 && penHasFinishedPath) {
+        const generatedIndex = nearestGeneratedPenPoint(x, y)
+        if (generatedIndex < 0) return
+        if (event.shiftKey) {
+          selectedPoints.value = selectedPoints.value.includes(generatedIndex)
+            ? selectedPoints.value.filter(selectedIndex => selectedIndex !== generatedIndex)
+            : [...selectedPoints.value, generatedIndex]
+          drawEditor()
+          return
+        }
+        selectedPoints.value = [generatedIndex]
+        dragIndex = generatedIndex
+        dragging = true
+        editor.value!.setPointerCapture(event.pointerId)
+        drawEditor()
+        return
+      }
+      void index
+      const anchor = screenToWorld(x, y)
+      const node: PenNode = { anchor: { x: Math.max(0, anchor.x), y: anchor.y } }
+      penNodes.push(node)
+      penDragStart = { x, y }
+      editor.value!.setPointerCapture(event.pointerId)
+      drawEditor()
       return
     }
 
@@ -241,6 +362,20 @@ export function useProfileCanvas({
   }
 
   function pointerMove(event: PointerEvent) {
+    if (drawingTool.value === 'pen' && penDragStart && (event.buttons & 1)) {
+      const bounds = editor.value!.getBoundingClientRect()
+      const node = penNodes[penNodes.length - 1]
+      const dx = event.clientX - bounds.left - penDragStart.x
+      const dy = event.clientY - bounds.top - penDragStart.y
+      const handle = screenToWorld(penDragStart.x + dx, penDragStart.y + dy)
+      node.outgoing = { x: Math.max(0, handle.x), y: handle.y }
+      if (penNodes.length > 1) {
+        const prev = penNodes[penNodes.length - 2].anchor
+        node.incoming = { x: Math.max(0, node.anchor.x - (node.outgoing.x - node.anchor.x)), y: node.anchor.y - (node.outgoing.y - node.anchor.y) }
+      }
+      drawEditor()
+      return
+    }
     if (erasing) {
       const bounds = editor.value!.getBoundingClientRect()
       erasePoint(findPointAt(event.clientX - bounds.left, event.clientY - bounds.top))
@@ -279,6 +414,7 @@ export function useProfileCanvas({
   }
 
   function pointerUp() {
+    penDragStart = null
     erasing = false
     if (selecting) {
       const left = Math.min(selectionStart.x, selectionEnd.x)
@@ -312,9 +448,31 @@ export function useProfileCanvas({
   }
 
   function doubleClick(event: MouseEvent) {
-    if (drawingTool.value === 'pen') return
+    if (swallowPenDoubleClick) {
+      swallowPenDoubleClick = false
+      event.preventDefault()
+      return
+    }
+    if (drawingTool.value === 'pen') { finishPenPath(); return }
     const bounds = editor.value!.getBoundingClientRect()
     addPointAt(event.clientX - bounds.left, event.clientY - bounds.top)
+  }
+
+  function finishPenPathAction() {
+    finishPenPath()
+  }
+
+  function resumePenDrawing() {
+    penHasFinishedPath = false
+    drawEditor()
+  }
+
+  function exitPenMode() {
+    penNodes = []
+    penDragStart = null
+    penHasFinishedPath = false
+    drawingTool.value = 'select'
+    drawEditor()
   }
 
   function zoomEditor(event: WheelEvent) {
@@ -324,6 +482,11 @@ export function useProfileCanvas({
 
   function handleContextMenu(event: MouseEvent) {
     event.preventDefault()
+
+    if (drawingTool.value === 'pen') {
+      finishPenPath()
+      return
+    }
 
     const bounds = editor.value!.getBoundingClientRect()
     const x = event.clientX - bounds.left
@@ -380,6 +543,9 @@ export function useProfileCanvas({
     pointerDown,
     pointerMove,
     pointerUp,
+    finishPenPath: finishPenPathAction,
+    resumePenDrawing,
+    exitPenMode,
     doubleClick,
     zoomEditor,
     handleContextMenu

@@ -41,18 +41,79 @@
 
     <div class="profile-toolbox">
       <span class="toolbox-label">Tools</span>
-      <q-btn-toggle v-model="drawingTool" dense no-caps unelevated toggle-color="blue-7" :options="[
-        { label: 'Select', value: 'select', icon: 'near_me' },
-        { label: 'Pen', value: 'pen', icon: 'edit' },
-        { label: 'Pencil', value: 'pencil', icon: 'gesture' },
-        { label: 'Eraser', value: 'eraser', icon: 'ink_eraser' },
-      ]" />
+      <q-btn
+        dense
+        no-caps
+        :outline="drawingTool !== 'eraser'"
+        :unelevated="drawingTool === 'eraser'"
+        :color="drawingTool === 'eraser' ? 'blue-7' : 'grey-5'"
+        icon="ink_eraser"
+        label="Eraser"
+        :disable="drawingTool === 'pen'"
+        aria-label="Eraser tool"
+        @click="setDrawingTool('eraser')"
+      />
+      <q-btn
+        dense
+        no-caps
+        :outline="drawingTool !== 'select'"
+        :unelevated="drawingTool === 'select'"
+        :color="drawingTool === 'select' ? 'blue-7' : 'grey-5'"
+        icon="near_me"
+        label="Select"
+        :disable="drawingTool === 'pen'"
+        aria-label="Select tool"
+        @click="setDrawingTool('select')"
+      />
+      <q-btn
+        dense
+        no-caps
+        :outline="drawingTool !== 'pen'"
+        :unelevated="drawingTool === 'pen'"
+        :color="drawingTool === 'pen' ? 'blue-7' : 'grey-5'"
+        icon="edit"
+        :label="drawingTool === 'pen' ? 'Pen mode' : 'Pen'"
+        :disable="drawingTool === 'pen'"
+        aria-label="Pen tool"
+        @click="setDrawingTool('pen')"
+      />
+      <q-btn
+        dense
+        no-caps
+        :outline="drawingTool !== 'pencil'"
+        :unelevated="drawingTool === 'pencil'"
+        :color="drawingTool === 'pencil' ? 'blue-7' : 'grey-5'"
+        icon="gesture"
+        label="Pencil"
+        :disable="drawingTool === 'pen'"
+        aria-label="Pencil tool"
+        @click="setDrawingTool('pencil')"
+      />
+      <q-btn v-if="drawingTool === 'pen'" dense unelevated no-caps color="deep-purple-7" label="Finish path" @click="finishPenPath" />
+      <q-btn v-if="drawingTool === 'pen'" dense outline no-caps label="Draw another path" @click="resumePenDrawing" />
+      <span v-if="drawingTool === 'pen'" class="pen-hint">Right-click or Finish path. Click a node to select and drag it; use Draw another path to continue.</span>
+      <q-btn v-if="drawingTool === 'pen'" dense outline no-caps label="Exit Pen mode" @click="exitPenMode" />
+      <span class="active-tool">Active: {{ activeToolLabel }}</span>
       <q-separator vertical dark />
       <span class="toolbox-label">Add shape</span>
-      <q-btn dense outline no-caps label="Line" @click="addShape('line')" />
-      <q-btn dense outline no-caps label="Rectangle" @click="addShape('rectangle')" />
-      <q-btn dense outline no-caps label="Triangle" @click="addShape('triangle')" />
-      <q-btn dense outline no-caps label="Circle" @click="addShape('circle')" />
+      <q-btn dense outline no-caps label="Line" :disable="drawingTool === 'pen'" @click="addShape('line')" />
+      <q-btn
+        dense
+        outline
+        no-caps
+        label="Rectangle"
+        :disable="drawingTool === 'pen'"
+        @click="addShape('rectangle')"
+      />
+      <q-btn
+        dense
+        outline
+        no-caps
+        label="Triangle"
+        :disable="drawingTool === 'pen'"
+        @click="addShape('triangle')"
+      />
+      <q-btn dense outline no-caps label="Circle" :disable="drawingTool === 'pen'" @click="addShape('circle')" />
     </div>
 
     <div class="point-tools">
@@ -229,8 +290,8 @@
     </div>
 
     <div class="info">
-      Double-click: Add point | Shift-click: Select multiple | Drag: Move point / box-select |
-      Right-click a node: Delete dialog | Wheel: Zoom
+      Double-click: Add point | Shift-click: Select multiple | Drag: Move point
+      / box-select | Right-click a node: Delete dialog | Wheel: Zoom
     </div>
   </section>
 </template>
@@ -259,6 +320,8 @@ const {
   pointerMove,
   pointerUp,
   doubleClick,
+  finishPenPath,
+  resumePenDrawing,
   zoomEditor,
   handleContextMenu,
   editCoordinate,
@@ -271,7 +334,17 @@ const {
 } = editorModel;
 
 const drawingTool = editorModel.drawingTool;
+const exitPenMode = editorModel.exitPenMode;
 const addShape = editorModel.addShape;
+const activeToolLabel = computed(
+  () =>
+    ({ select: "Select", pen: "Pen", pencil: "Pencil", eraser: "Eraser" })[
+      drawingTool.value
+    ],
+);
+function setDrawingTool(tool: "select" | "pen" | "pencil" | "eraser") {
+  drawingTool.value = tool;
+}
 
 const selectionLabel = computed(
   () =>
