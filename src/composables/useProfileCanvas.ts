@@ -8,6 +8,7 @@ interface ProfileCanvasOptions {
   snap: Ref<boolean>
   selectedPoints: Ref<number[]>
   transformMode: Ref<string>
+  drawingTool: Ref<'select' | 'pen' | 'pencil'>
   onChange: () => void
   onDelete: (index: number) => void
 }
@@ -18,6 +19,7 @@ export function useProfileCanvas({
   snap,
   selectedPoints,
   transformMode,
+  drawingTool,
   onChange,
   onDelete
 }: ProfileCanvasOptions) {
@@ -29,6 +31,10 @@ export function useProfileCanvas({
   let offsetY = 0
   let dragging = false
   let dragIndex = -1
+  let selecting = false
+  let selectionStart = { x: 0, y: 0 }
+  let selectionEnd = { x: 0, y: 0 }
+  let drawingStroke = false
 
   function worldToScreen(x: number, y: number) {
     const bounds = editor.value!.getBoundingClientRect()
@@ -142,6 +148,17 @@ export function useProfileCanvas({
 
     drawProfileLine()
     drawProfilePoints()
+    if (selecting) {
+      drawingContext.fillStyle = 'rgba(96, 165, 250, 0.14)'
+      drawingContext.strokeStyle = '#60a5fa'
+      drawingContext.lineWidth = 1
+      const x = Math.min(selectionStart.x, selectionEnd.x)
+      const y = Math.min(selectionStart.y, selectionEnd.y)
+      const width = Math.abs(selectionEnd.x - selectionStart.x)
+      const height = Math.abs(selectionEnd.y - selectionStart.y)
+      drawingContext.fillRect(x, y, width, height)
+      drawingContext.strokeRect(x, y, width, height)
+    }
   }
 
   function findPointAt(x: number, y: number): number {
@@ -170,12 +187,25 @@ export function useProfileCanvas({
     const y = event.clientY - bounds.top
     const index = findPointAt(x, y)
 
-    if (event.shiftKey) {
-      if (index < 0) {
-        addPointAt(x, y)
-        return
-      }
+    if (drawingTool.value === 'pencil' && index < 0) {
+      const point = screenToWorld(x, y)
+      points.value.push([Math.max(0, point.x), point.y])
+      dragIndex = points.value.length - 1
+      drawingStroke = true
+      dragging = true
+      editor.value!.setPointerCapture(event.pointerId)
+      selectedPoints.value = []
+      onChange()
+      drawEditor()
+      return
+    }
 
+    if (drawingTool.value === 'pen' && index < 0) {
+      addPointAt(x, y)
+      return
+    }
+
+    if (event.shiftKey && index >= 0) {
       selectedPoints.value = selectedPoints.value.includes(index)
         ? selectedPoints.value.filter(selectedIndex => selectedIndex !== index)
         : [...selectedPoints.value, index]
@@ -184,15 +214,13 @@ export function useProfileCanvas({
       return
     }
 
-    if (index < 0 && selectedPoints.value.length) {
-      selectedPoints.value = []
+    if (index < 0) {
+      selecting = true
+      selectionStart = { x, y }
+      selectionEnd = { x, y }
+      editor.value!.setPointerCapture(event.pointerId)
       transformMode.value = ''
       drawEditor()
-      return
-    }
-
-    if (index < 0) {
-      addPointAt(x, y)
       return
     }
 
@@ -205,6 +233,12 @@ export function useProfileCanvas({
   }
 
   function pointerMove(event: PointerEvent) {
+    if (selecting) {
+      const bounds = editor.value!.getBoundingClientRect()
+      selectionEnd = { x: event.clientX - bounds.left, y: event.clientY - bounds.top }
+      drawEditor()
+      return
+    }
     if (!dragging || dragIndex < 0) return
 
     const bounds = editor.value!.getBoundingClientRect()
@@ -218,14 +252,45 @@ export function useProfileCanvas({
       height = Math.round(height / grid) * grid
     }
 
-    points.value[dragIndex] = [Number(radius.toFixed(4)), Number(height.toFixed(4))]
+    if (drawingStroke) {
+      const previous = points.value[dragIndex]
+      if (Math.hypot(previous[0] - radius, previous[1] - height) > 0.08) {
+        points.value.push([Number(radius.toFixed(4)), Number(height.toFixed(4))])
+        dragIndex = points.value.length - 1
+      }
+    } else {
+      points.value[dragIndex] = [Number(radius.toFixed(4)), Number(height.toFixed(4))]
+    }
     onChange()
     drawEditor()
   }
 
   function pointerUp() {
+    if (selecting) {
+      const left = Math.min(selectionStart.x, selectionEnd.x)
+      const right = Math.max(selectionStart.x, selectionEnd.x)
+      const top = Math.min(selectionStart.y, selectionEnd.y)
+      const bottom = Math.max(selectionStart.y, selectionEnd.y)
+      if (right - left > 4 || bottom - top > 4) {
+        selectedPoints.value = points.value.flatMap(([radius, height], index) => {
+          const position = worldToScreen(radius, height)
+          return position.x >= left && position.x <= right && position.y >= top && position.y <= bottom ? [index] : []
+        })
+      } else {
+        selectedPoints.value = []
+      }
+      selecting = false
+      drawEditor()
+    }
     dragging = false
     dragIndex = -1
+    drawingStroke = false
+  }
+
+  function doubleClick(event: MouseEvent) {
+    if (drawingTool.value === 'pen') return
+    const bounds = editor.value!.getBoundingClientRect()
+    addPointAt(event.clientX - bounds.left, event.clientY - bounds.top)
   }
 
   function zoomEditor(event: WheelEvent) {
@@ -291,6 +356,7 @@ export function useProfileCanvas({
     pointerDown,
     pointerMove,
     pointerUp,
+    doubleClick,
     zoomEditor,
     handleContextMenu
   }

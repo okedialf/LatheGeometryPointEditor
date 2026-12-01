@@ -74,6 +74,17 @@ body {
   border-top: 1px solid #374151;
   border-bottom: 1px solid #374151;
 }
+.profile-toolbox {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  padding: 7px 10px;
+  background: #202b39;
+  border-top: 1px solid #374151;
+}
+.toolbox-label { color: #9ca3af; font-size: 11px; }
 .tool-placeholder { color: #9ca3af; font-size: 11px; align-self: center; }
 .selection-row, .transform-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 .selection-row strong { min-width: 92px; color: #bfdbfe; font-size: 11px; }

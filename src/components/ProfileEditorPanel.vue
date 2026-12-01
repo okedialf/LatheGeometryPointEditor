@@ -33,9 +33,25 @@
         @pointermove="pointerMove"
         @pointerup="pointerUp"
         @pointercancel="pointerUp"
+        @dblclick.prevent="doubleClick"
         @wheel.prevent="zoomEditor"
         @contextmenu="handleContextMenu"
       />
+    </div>
+
+    <div class="profile-toolbox">
+      <span class="toolbox-label">Tools</span>
+      <q-btn-toggle v-model="drawingTool" dense no-caps unelevated toggle-color="blue-7" :options="[
+        { label: 'Select', value: 'select', icon: 'near_me' },
+        { label: 'Pen', value: 'pen', icon: 'edit' },
+        { label: 'Pencil', value: 'pencil', icon: 'gesture' },
+      ]" />
+      <q-separator vertical dark />
+      <span class="toolbox-label">Add shape</span>
+      <q-btn dense outline no-caps label="Line" @click="addShape('line')" />
+      <q-btn dense outline no-caps label="Rectangle" @click="addShape('rectangle')" />
+      <q-btn dense outline no-caps label="Triangle" @click="addShape('triangle')" />
+      <q-btn dense outline no-caps label="Circle" @click="addShape('circle')" />
     </div>
 
     <div class="point-tools">
@@ -212,7 +228,7 @@
     </div>
 
     <div class="info">
-      Click: Select or add | Shift-click: Select multiple | Drag: Move |
+      Double-click: Add point | Shift-click: Select multiple | Drag: Move point / box-select |
       Right-click a node: Delete dialog | Wheel: Zoom
     </div>
   </section>
@@ -220,7 +236,7 @@
 
 <script setup lang="ts">
 import { computed, inject } from "vue";
-import { profileEditorKey } from "@/composables/useProfileEditor";
+import { profileEditorKey } from "../composables/useProfileEditor";
 
 const editorModel = inject(profileEditorKey);
 if (!editorModel)
@@ -241,6 +257,7 @@ const {
   pointerDown,
   pointerMove,
   pointerUp,
+  doubleClick,
   zoomEditor,
   handleContextMenu,
   editCoordinate,
@@ -251,6 +268,9 @@ const {
   applyArray,
   copyArray,
 } = editorModel;
+
+const drawingTool = editorModel.drawingTool;
+const addShape = editorModel.addShape;
 
 const selectionLabel = computed(
   () =>

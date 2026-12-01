@@ -45,6 +45,7 @@ export function useProfileEditor() {
   const scaleRadius = ref(1)
   const scaleHeight = ref(1)
   const rotationDegrees = ref(15)
+  const drawingTool = ref<'select' | 'pen' | 'pencil'>('select')
 
   function syncCoordinateArray() {
     arrayText.value = JSON.stringify(points.value, null, 0)
@@ -61,6 +62,7 @@ export function useProfileEditor() {
     handleContextMenu
   } = useProfileCanvas({
     points,
+    drawingTool,
     gridSize,
     snap,
     selectedPoints,
@@ -238,6 +240,22 @@ export function useProfileEditor() {
     refreshEditor()
   }
 
+  function addShape(shape: 'line' | 'rectangle' | 'triangle' | 'circle') {
+    const presets: Record<typeof shape, ProfilePoint[]> = {
+      line: [[0.5, 0], [2, 2]],
+      rectangle: [[0.5, 0], [2, 0], [2, 2], [0.5, 2], [0.5, 0]],
+      triangle: [[0.5, 0], [2, 0], [1.25, 2], [0.5, 0]],
+      circle: Array.from({ length: 25 }, (_, index) => {
+        const angle = (index / 24) * Math.PI * 2
+        return [1.25 + Math.cos(angle) * 0.75, 1 + Math.sin(angle) * 1] as ProfilePoint
+      })
+    }
+    points.value = presets[shape].map(([radius, height]) => [radius, height])
+    selectedPoints.value = []
+    transformMode.value = ''
+    refreshEditor()
+  }
+
   function openImportDialog() {
     file.value?.click()
   }
@@ -276,6 +294,8 @@ export function useProfileEditor() {
     scaleRadius,
     scaleHeight,
     rotationDegrees,
+    drawingTool,
+    addShape,
     drawEditor,
     pointerDown,
     pointerMove,
