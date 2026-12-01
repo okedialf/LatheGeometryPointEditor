@@ -33,11 +33,11 @@ const INITIAL_POINTS: ProfilePoint[] = [
 
 export function useProfileEditor() {
   const points = ref<ProfilePoint[]>(INITIAL_POINTS.map(point => [point[0], point[1]]))
-  const arrayText = ref(JSON.stringify(INITIAL_POINTS, null, 2))
+  const arrayText = ref(JSON.stringify(INITIAL_POINTS, null, 0))
   const arrayError = ref('')
   const file = ref<HTMLInputElement | null>(null)
   const gridSize = ref(0.5)
-  const snap = ref(true)
+  const snap = ref(false)
   const wireframe = ref(false)
   const segments = ref(64)
   const selectedPoints = ref<number[]>([])
@@ -47,7 +47,7 @@ export function useProfileEditor() {
   const rotationDegrees = ref(15)
 
   function syncCoordinateArray() {
-    arrayText.value = JSON.stringify(points.value, null, 2)
+    arrayText.value = JSON.stringify(points.value, null, 0)
     arrayError.value = ''
   }
 

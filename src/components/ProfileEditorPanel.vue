@@ -5,11 +5,23 @@
       <div class="controls">
         <q-input
           class="grid-input"
-          dark dense filled type="number" label="Grid"
-          v-model.number="gridSize" min="0.01" step="0.1"
+          dark
+          dense
+          filled
+          type="number"
+          label="Grid"
+          v-model.number="gridSize"
+          min="0.01"
+          step="0.1"
           @update:model-value="drawEditor"
         />
-        <q-checkbox dark dense v-model="snap" label="Snap" @update:model-value="drawEditor" />
+        <q-checkbox
+          dark
+          dense
+          v-model="snap"
+          label="Snap"
+          @update:model-value="drawEditor"
+        />
         <span class="point-count">{{ points.length }} points</span>
       </div>
     </div>
@@ -37,59 +49,130 @@
         <template v-if="selectedPoints.length === 1">
           <q-input
             class="point-input"
-            dark dense filled type="number" label="Radius"
+            dark
+            dense
+            filled
+            type="number"
+            label="Radius"
             :model-value="points[selectedPoints[0]][0]"
-            min="0" step="0.1"
+            min="0"
+            step="0.1"
             @update:model-value="editCoordinate(0, $event)"
           />
           <q-input
             class="point-input"
-            dark dense filled type="number" label="Height"
+            dark
+            dense
+            filled
+            type="number"
+            label="Height"
             :model-value="points[selectedPoints[0]][1]"
             step="0.1"
             @update:model-value="editCoordinate(1, $event)"
           />
           <q-btn
-            flat dense no-caps color="red-3" icon="delete" label="Delete"
+            flat
+            dense
+            no-caps
+            color="red-3"
+            icon="delete"
+            label="Delete"
             @click="deleteSelected"
           />
         </template>
 
         <template v-else>
-          <q-btn outline dense no-caps label="Insert between" @click="insertBetweenSelectedPoints" />
-          <q-btn outline dense no-caps label="Scale" @click="toggleTransform('scale')" />
-          <q-btn outline dense no-caps label="Rotate" @click="toggleTransform('rotate')" />
           <q-btn
-            flat dense no-caps color="red-3" icon="delete" label="Delete"
+            outline
+            dense
+            no-caps
+            label="Insert between"
+            @click="insertBetweenSelectedPoints"
+          />
+          <q-btn
+            outline
+            dense
+            no-caps
+            label="Scale"
+            @click="toggleTransform('scale')"
+          />
+          <q-btn
+            outline
+            dense
+            no-caps
+            label="Rotate"
+            @click="toggleTransform('rotate')"
+          />
+          <q-btn
+            flat
+            dense
+            no-caps
+            color="red-3"
+            icon="delete"
+            label="Delete"
             @click="deleteSelected"
           />
         </template>
       </div>
 
-      <div v-if="selectedPoints.length > 1 && transformMode" class="transform-row">
+      <div
+        v-if="selectedPoints.length > 1 && transformMode"
+        class="transform-row"
+      >
         <template v-if="transformMode === 'scale'">
           <span>Scale around selection center</span>
           <q-input
             class="transform-input"
-            dark dense filled type="number" label="Radius ×"
-            v-model.number="scaleRadius" min="0.01" step="0.1"
+            dark
+            dense
+            filled
+            type="number"
+            label="Radius ×"
+            v-model.number="scaleRadius"
+            min="0.01"
+            step="0.1"
           />
           <q-input
             class="transform-input"
-            dark dense filled type="number" label="Height ×"
-            v-model.number="scaleHeight" min="0.01" step="0.1"
+            dark
+            dense
+            filled
+            type="number"
+            label="Height ×"
+            v-model.number="scaleHeight"
+            min="0.01"
+            step="0.1"
           />
-          <q-btn unelevated dense no-caps color="blue-7" label="Apply scale" @click="applyScale" />
+          <q-btn
+            unelevated
+            dense
+            no-caps
+            color="blue-7"
+            label="Apply scale"
+            @click="applyScale"
+          />
         </template>
 
         <template v-else>
           <span>Rotate profile around selection center</span>
           <q-input
             class="transform-input"
-            dark dense filled type="number" label="Degrees"
-            v-model.number="rotationDegrees" step="5"
+            dark
+            dense
+            filled
+            type="number"
+            label="Degrees"
+            v-model.number="rotationDegrees"
+            step="5"
           />
-          <q-btn unelevated dense no-caps color="blue-7" label="Apply rotation" @click="applyRotation" />
+          <q-btn
+            unelevated
+            dense
+            no-caps
+            color="blue-7"
+            label="Apply rotation"
+            @click="applyRotation"
+          />
         </template>
       </div>
     </div>
@@ -102,7 +185,14 @@
         </div>
         <div class="coordinate-actions">
           <q-btn outline no-caps dense label="Apply" @click="applyArray" />
-          <q-btn flat no-caps dense icon="content_copy" label="Copy" @click="copyArray" />
+          <q-btn
+            flat
+            no-caps
+            dense
+            icon="content_copy"
+            label="Copy"
+            @click="copyArray"
+          />
         </div>
       </div>
 
@@ -114,7 +204,10 @@
         placeholder="[[0.5, 0], [1, 2]]"
       />
       <div class="array-message" :class="{ error: arrayError }">
-        {{ arrayError || 'Edit the array, then select Apply.' }}
+        {{
+          arrayError ||
+          "Edit the array, then select Apply. Or Copy to use in your application"
+        }}
       </div>
     </div>
 
@@ -126,11 +219,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject } from 'vue'
-import { profileEditorKey } from '@/composables/useProfileEditor'
+import { computed, inject } from "vue";
+import { profileEditorKey } from "@/composables/useProfileEditor";
 
-const editorModel = inject(profileEditorKey)
-if (!editorModel) throw new Error('ProfileEditorPanel requires the profile editor provider.')
+const editorModel = inject(profileEditorKey);
+if (!editorModel)
+  throw new Error("ProfileEditorPanel requires the profile editor provider.");
 const {
   points,
   arrayText,
@@ -155,14 +249,15 @@ const {
   applyScale,
   applyRotation,
   applyArray,
-  copyArray
-} = editorModel
+  copyArray,
+} = editorModel;
 
-const selectionLabel = computed(() => (
-  `${selectedPoints.value.length} point${selectedPoints.value.length === 1 ? '' : 's'} selected`
-))
+const selectionLabel = computed(
+  () =>
+    `${selectedPoints.value.length} point${selectedPoints.value.length === 1 ? "" : "s"} selected`,
+);
 
 function toggleTransform(mode) {
-  transformMode.value = transformMode.value === mode ? '' : mode
+  transformMode.value = transformMode.value === mode ? "" : mode;
 }
 </script>
